@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.jha.develop.mapper.StudentMapper">
+    
+    <resultMap type="Student" id="StudentResult">
+        <result property="stuId"    column="stuId"    />
+        <result property="stuName"    column="stuName"    />
+        <result property="stuSex"    column="stuSex"    />
+    </resultMap>
+
+    <resultMap id="StudentCourseResult" type="Student" extends="StudentResult">
+        <collection property="courseList" ofType="Course" column="stuId" select="selectCourseList" />
+    </resultMap>
+
+    <resultMap type="Course" id="CourseResult">
+        <result property="couId"    column="couId"    />
+        <result property="couName"    column="couName"    />
+        <result property="stuId"    column="stuId"    />
+    </resultMap>
+
+    <sql id="selectStudentVo">
+        select stuId, stuName, stuSex from student
+    </sql>
+
+    <select id="selectStudentList" parameterType="Student" resultMap="StudentResult">
+        <include refid="selectStudentVo"/>
+        <where>  
+            <if test="stuName != null  and stuName != ''"> and stuName like concat('%', #{stuName}, '%')</if>
+            <if test="stuSex != null  and stuSex != ''"> and stuSex = #{stuSex}</if>
+        </where>
+    </select>
+    
+    <select id="selectStudentByStuId" parameterType="Long" resultMap="StudentCourseResult">
+        select stuId, stuName, stuSex
+        from student
+        where stuId = #{stuId}
+    </select>
+
+    <select id="selectCourseList" resultMap="CourseResult">
+        select couId, couName, stuId
+        from course
+        where stuId = #{stuId}
+    </select>
+
+    <insert id="insertStudent" parameterType="Student" useGeneratedKeys="true" keyProperty="stuId">
+        insert into student
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="stuName != null and stuName != ''">stuName,</if>
+            <if test="stuSex != null">stuSex,</if>
+         </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="stuName != null and stuName != ''">#{stuName},</if>
+            <if test="stuSex != null">#{stuSex},</if>
+         </trim>
+    </insert>
+
+    <update id="updateStudent" parameterType="Student">
+        update student
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="stuName != null and stuName != ''">stuName = #{stuName},</if>
+            <if test="stuSex != null">stuSex = #{stuSex},</if>
+        </trim>
+        where stuId = #{stuId}
+    </update>
+
+    <delete id="deleteStudentByStuId" parameterType="Long">
+        delete from student where stuId = #{stuId}
+    </delete>
+
+    <delete id="deleteStudentByStuIds" parameterType="String">
+        delete from student where stuId in 
+        <foreach item="stuId" collection="array" open="(" separator="," close=")">
+            #{stuId}
+        </foreach>
+    </delete>
+    
+    <delete id="deleteCourseByStuIds" parameterType="String">
+        delete from course where stuId in 
+        <foreach item="stuId" collection="array" open="(" separator="," close=")">
+            #{stuId}
+        </foreach>
+    </delete>
+
+    <delete id="deleteCourseByStuId" parameterType="Long">
+        delete from course where stuId = #{stuId}
+    </delete>
+
+    <insert id="batchCourse">
+        insert into course( couId, couName, stuId) values
+        <foreach item="item" index="index" collection="list" separator=",">
+            ( #{item.couId}, #{item.couName}, #{item.stuId})
+        </foreach>
+    </insert>
+</mapper>
